@@ -14,8 +14,7 @@ CONTRACT = ('Fully remote, as an employee, not a contractor. Wherever you live, 
             'local employment contract with paid time off and local benefits, and the same pay range as everyone else '
             'in the role. Flexible hours, no fixed core times.')
 
-PR_NOTE = ('Optional, but it says more than a CV: send a pull request to <a href="' + REPO + '">Taskdesk on GitHub</a> '
-           'in addition to your CV. Pick an open issue or fix something that bothers you.')
+WORK_SAMPLE = 'Tell us about something you’ve already built. A short description or a link to existing work is enough.'
 
 ROLES = [
     dict(slug='student-software-engineer', title='Student Software Engineer (part-time)', type='PART_TIME',
@@ -117,7 +116,7 @@ def ul(items):
 def jobposting(r):
     return {
         '@context': 'https://schema.org/', '@type': 'JobPosting',
-        'title': r['title'], 'description': f'<p>{r["about"]}</p>{ul(r["do"])}{ul(r["need"])}',
+        'title': r['title'], 'description': f'<p>{r["about"]}</p>{ul(r["do"])}{ul(r["need"])}<p>{WORK_SAMPLE}</p>',
         'datePosted': POSTED, 'validThrough': VALID + 'T23:59', 'employmentType': r['type'],
         'hiringOrganization': {'@type': 'Organization', 'name': 'Taskdesk',
                                'sameAs': REPO, 'url': SITE, 'logo': f'{SITE}/icon.png'},
@@ -151,8 +150,8 @@ def role_body(r):
     <h2>Nice to have</h2>
     {ul(r["nice"])}
     <h2>How to apply</h2>
-    <p>Email your CV and a few lines about something you built to <a href="{mail}">{APPLY}</a>.</p>
-    <p>{PR_NOTE}</p>
+    <p>Email your CV to <a href="{mail}">{APPLY}</a>.</p>
+    <p>{WORK_SAMPLE}</p>
     </article>'''
 
 
@@ -201,7 +200,7 @@ def main():
 {items}
     </ul>
     <h2>How we hire</h2>
-    <p>Email your CV to <a href="mailto:{APPLY}">{APPLY}</a>. {PR_NOTE}</p>'''
+    <p>Email your CV to <a href="mailto:{APPLY}">{APPLY}</a>. {WORK_SAMPLE}</p>'''
     (root / 'careers.html').write_text(page('careers.html', 'Careers',
         'Open roles at Taskdesk: student software engineer, software engineer, open source developer advocate. Fully remote, US or worldwide.', hub))
 
@@ -209,7 +208,7 @@ def main():
     now = datetime.datetime.now(datetime.timezone.utc).strftime('%a, %d %b %Y %H:%M:%S GMT')
     jobs = []
     for r in ROLES:
-        desc = f'{r["about"]} What you do: ' + '; '.join(r['do']) + '. What you bring: ' + '; '.join(r['need']) + '.'
+        desc = f'{r["about"]} What you do: ' + '; '.join(r['do']) + '. What you bring: ' + '; '.join(r['need']) + f'. {WORK_SAMPLE}'
         jobs.append(f'''  <job>
     <title><![CDATA[{r["title"]}]]></title>
     <date><![CDATA[{POSTED}]]></date>
