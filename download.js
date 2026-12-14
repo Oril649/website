@@ -56,8 +56,8 @@
     var rel = REPO + '/tag/' + (i ? i.tag : 'desktop');
     document.querySelectorAll('[data-rel]').forEach(function (a) { a.href = rel; });
     var note = document.querySelector('[data-chan-note]');
-    note.href = rel;
-    note.textContent = !i ? '' : (i.ver ? i.ver + ' · ' : '') + (chan === 'beta' ? 'built ' : 'released ') + ago(i.at) + ' ↗';
+    note.href = i && i.releaseTag ? REPO + '/tag/' + i.releaseTag : rel;
+    note.textContent = !i ? '' : (i.ver ? i.ver + ' · ' : '') + (chan === 'beta' && !i.releaseTag ? 'built ' : 'released ') + ago(i.at) + ' ↗';
     showCmd();
   }
   function load(ch) {
@@ -66,9 +66,11 @@
     fetch(API + 'desktop-' + ch).then(function (r) { return r.json(); }).then(function (j) {
       var m = /(desktop-v[\d.]+)/.exec(j.body || ''), v = /\(Taskdesk (v[^)\s]+)\)/.exec(j.body || '');
       if (!m) throw new Error('no pointer');
-      // The age is the build's own: the pointer keeps the date it was first published, a move only edits its body.
-      return fetch(API + m[1]).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (b) {
-        info[ch] = { tag: m[1], ver: v ? v[1] : '', at: b.published_at || j.published_at };
+      // Beta release notes and desktop installers have separate tags. Older pointers use "(Taskdesk v…)".
+      var beta = ch === 'beta' && /\bv\d+\.\d+\.\d+-beta\.\d+\b/.exec(j.body || '');
+      var releaseTag = beta ? beta[0] : '';
+      return fetch(API + (releaseTag || m[1])).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (b) {
+        info[ch] = { tag: m[1], releaseTag: releaseTag, ver: releaseTag || (v ? v[1] : ''), at: b.published_at || j.published_at };
         if (chan === ch) apply();
       });
     }).catch(function () {
