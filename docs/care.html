@@ -41,7 +41,7 @@
     <article class="doc-body">
 <h1 id="care-taskdesk-keeps-itself-healthy">Care: Taskdesk keeps itself healthy</h1>
 <p>Every install, for every person, looks after itself in the background through one process, managed in one place:
-<strong>Settings › Care</strong> (⌘K "Care"). It finds what fails, repairs it at once, runs a nightly care pass and reports
+<strong>Settings › Maintenance</strong> (⌘K "Care"). It finds what fails, repairs it at once, runs a nightly care pass and reports
 problems in Taskdesk itself to the Taskdesk project. Code: <code>server/care.ts</code> (the failure log, pure rules),
 <code>server/routes/care.ts</code> (the API), <code>startRepairs</code>/<code>careSweep</code> in <code>server/runner.ts</code>, <code>server/retro.ts</code> (the nightly
 job), <code>careRepairPrompt</code>/<code>careNightlyNote</code> in <code>server/prompts.ts</code>, <code>web/care.ts</code> + the section in <code>web/App.tsx</code>.
@@ -118,7 +118,7 @@ the run is skipped and counted like a gate's no; it still runs once a week (<cod
 <li><strong>B. Failures.</strong> Every open failure of the log is checked again, repaired when still broken, paused jobs are resumed and
   run once, and each row gets its <code>cause</code> (<code>taskdesk</code>, <code>own</code>, <code>outside</code>, <code>unknown</code>).</li>
 <li><strong>C. Upstream reports</strong> (below).</li>
-<li><strong>D.</strong> <code>POST /api/care/nightly {summary}</code>: Settings › Care shows what the last run did.</li>
+<li><strong>D.</strong> <code>POST /api/care/nightly {summary}</code>: Settings › Maintenance shows what the last run did.</li>
 </ul>
 <p>Everything that needs the person goes on the same one morning card as the retro. Existing tasks move over without a
 duplicate: a task Taskdesk named "Nightly retro" is renamed "Nightly care", and any job whose prompt runs
@@ -130,7 +130,25 @@ for everyone.</p>
 <h2 id="4-report-upstream">4. Report upstream</h2>
 <p>When the cause of a failure is in Taskdesk itself (its code, prompts, kit or an update; not the person's own job or
 script, not a service outside), the nightly run reports it to the Taskdesk project, <strong>on by default</strong>, without a click.
-This is the one exception to "nothing leaves without a click" (docs/bug-reports.md); the manual flows stay as they are.</p>
+This is the one exception to "nothing leaves without a click" (<a href="https://github.com/taskdeskdev/taskdesk/blob/master/docs/bug-reports.md">bug-reports.md</a>); the manual flows stay as they are.</p>
+<p><strong>In short</strong> (the summaries in <a href="https://github.com/taskdeskdev/taskdesk/blob/master/docs/bug-reports.md">bug-reports.md</a> and <a href="security-model.html">security-model.md</a> point here):</p>
+<ul>
+<li><strong>Default:</strong> on (<code>issue</code>) for every person, on servers and computers alike.</li>
+<li><strong>What goes without a click:</strong> only the nightly care run's reports of failures whose cause is in Taskdesk itself. The
+  immediate repair turns report nothing (they only mark the cause for the nightly run). Report a bug (⇧Q), the offer
+  cards and an agent's draft card still wait for the person's click.</li>
+<li><strong>Public or private:</strong> with the person's own GitHub login, a <strong>public</strong> issue in <code>taskdeskdev/taskdesk</code> (or a comment
+  on the same one) under that login. Without a GitHub login,
+  <strong>privately</strong> to the Taskdesk team's report endpoint (<code>TASKDESK_REPORT_URL</code>); with <code>TASKDESK_REPORT_URL=off</code> nothing
+  goes that way and the failure stays unreported.</li>
+<li><strong>Who changes it:</strong> the person, or their own sessions (their agents, through <code>POST /api/care/settings</code>, like
+  <code>/api/settings</code> and <code>/api/memory</code>); never another person of a shared server (403).</li>
+<li><strong>Switch it off:</strong> Settings › Maintenance › Send problems to the Taskdesk team › Off (web, desktop app, phone app). Then nothing
+  leaves by itself, neither the issue nor the private report (<code>POST /api/care/failures/&lt;id&gt;/send</code> answers 403).
+  Settings › Maintenance › Nightly check-up off pauses the whole nightly run, its reports too. For a whole install:
+  <code>TASKDESK_RETRO=off</code> (no nightly care for anyone, so no reports); <code>TASKDESK_REPORT_URL=off</code> stops only the private
+  way (manual reports too), not issues posted with a person's own GitHub login.</li>
+</ul>
 <p>Setting <strong>Report problems in Taskdesk</strong> (<code>careReports</code>, each person's own):</p>
 <table>
 <thead>
@@ -145,24 +163,21 @@ This is the one exception to "nothing leaves without a click" (docs/bug-reports.
 <td>With a GitHub login: searches open and closed issues and PRs of <code>taskdeskdev/taskdesk</code> (<code>TASKDESK_REPORT_REPO</code>) for the same problem; comments there with what is new, else opens one issue by the bug template: what happened, steps, versions, the masked error and trail, the suspected cause with file:line, a suggested fix. Without a GitHub login: the private report endpoint (<code>TASKDESK_REPORT_URL</code>, <code>POST /api/care/failures/&lt;id&gt;/send</code>). At most 3 new issues a night, one per cause.</td>
 </tr>
 <tr>
-<td><code>issue+pr</code></td>
-<td>The same, and a fix pull request with a test from a fork or a worktree (CONTRIBUTING.md). Never merged by itself.</td>
-</tr>
-<tr>
 <td><code>off</code></td>
 <td>Nothing leaves by itself. Report a bug (⇧Q) and the offer cards still work.</td>
 </tr>
 </tbody>
 </table>
+<p>Existing <code>issue+pr</code> settings are treated as <code>issue</code>.</p>
 <p><strong>What is sent:</strong> the masked bug report of the failure (<code>GET /api/care/failures/&lt;id&gt;/report</code>, schema
 <code>taskdesk.bug-report/1</code>): versions (Taskdesk, Claude Code, Node, OS), the error and the summary of the failure, the
 task's technical steps (tool names, failed steps, errors; never what the person or the agent wrote), no screenshot. The
 agent writes the issue from it and leaves out what does not help. <strong>Masked</strong> before anything leaves: keys and tokens,
 <code>key=value</code> secrets, email addresses, phone numbers, IP addresses, home folders, the people's names, logins and Linux
-users, this machine's host and tailnet names (<code>mask</code> in <code>server/bugreport.ts</code>). <strong>Switch it off:</strong> Settings › Care ›
+users, this machine's host and tailnet names (<code>mask</code> in <code>server/bugreport.ts</code>). <strong>Switch it off:</strong> Settings › Maintenance ›
 Report problems in Taskdesk › Off.</p>
 <h2 id="on-the-phone">On the phone</h2>
-<p>The iPhone and Android apps have the same page, Settings › Care (<code>ios/Taskdesk/CareView.swift</code>, Android
+<p>The iPhone and Android apps have the same page, Settings › Maintenance (<code>ios/Taskdesk/CareView.swift</code>, Android
 <code>ui/CarePage.kt</code>): the update line (a tap opens the Server page with Update now), Repair failures at once, Nightly care,
 Report problems in Taskdesk, the last nightly run (a tap opens its task), Bug reports and the failures of the last 7 days
 (a tap opens the task, a long press the upstream report). Their words come from the same rules as the web's
@@ -182,7 +197,7 @@ Report problems in Taskdesk, the last nightly run (a tap opens its task), Bug re
 </tr>
 <tr>
 <td><code>POST /api/care/settings</code></td>
-<td><code>{repair?: boolean, reports?: 'issue'|'issue+pr'|'off', nightly?: boolean}</code> → the status (the person or their own sessions)</td>
+<td><code>{repair?: boolean, reports?: 'issue'|'off', nightly?: boolean}</code> → the status (the person or their own sessions)</td>
 </tr>
 <tr>
 <td><code>POST /api/care/failures/&lt;id&gt;</code></td>
@@ -203,7 +218,7 @@ Report problems in Taskdesk, the last nightly run (a tap opens its task), Bug re
 </tbody>
 </table>
     </article>
-    <p class="doc-meta">Updated 2026-12-11. Source: <a href="https://github.com/taskdeskdev/taskdesk/blob/master/docs/care.md">docs/care.md</a> on GitHub. Plain text: <a href="care.md">care.md</a>.</p>
+    <p class="doc-meta">Updated 2026-12-14. Source: <a href="https://github.com/taskdeskdev/taskdesk/blob/master/docs/care.md">docs/care.md</a> on GitHub. Plain text: <a href="care.md">care.md</a>.</p>
   </div>
 </main>
 <footer class="foot dk">

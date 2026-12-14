@@ -151,7 +151,11 @@
 </tr>
 <tr>
 <td>The Taskdesk team's bug-report endpoint</td>
-<td>only when you press Send on a bug report (never an agent, never by itself); the report is masked first, and you can see it before it leaves (<code>TASKDESK_REPORT_URL=off</code> keeps reports on this machine; <a href="https://github.com/taskdeskdev/taskdesk/blob/master/docs/bug-reports.md">bug-reports.md</a>)</td>
+<td>when you press Send on a bug report (an agent cannot send one), and when the nightly care run reports a failure whose cause is in Taskdesk itself while you have no GitHub login (Settings › Maintenance › Report problems in Taskdesk: on by default, changed by you or your own sessions, Off stops it). The report is masked first; a manual one you can see before it leaves (<code>TASKDESK_REPORT_URL=off</code> keeps every report on this machine; <a href="https://github.com/taskdeskdev/taskdesk/blob/master/docs/bug-reports.md">bug-reports.md</a>, <a href="care.html#4-report-upstream">care.md</a>)</td>
+</tr>
+<tr>
+<td>GitHub, the public <code>taskdeskdev/taskdesk</code> repository</td>
+<td>the nightly care run with your own GitHub login, on by default: a public issue (or a comment on the same one) for a failure whose cause is in Taskdesk itself, written from the masked report. Your own scripts' failures are never reported. Settings › Maintenance › Send problems to the Taskdesk team › Off stops it (<a href="care.html#4-report-upstream">care.md</a>)</td>
 </tr>
 <tr>
 <td>GitHub's public API</td>
@@ -181,7 +185,7 @@
 </table>
 <p>The agents themselves reach whatever their task needs: the connectors you set up, websites, package registries, your servers. Claude Code and Codex may send their own usage and error reports to their vendors under their own settings; see their documentation (for Claude Code, <code>DISABLE_TELEMETRY=1</code> or <code>CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1</code> in your environment turns them off). Sessions on other providers already run with <code>CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1</code>.</p>
     </article>
-    <p class="doc-meta">Updated 2026-12-13. Source: <a href="https://github.com/taskdeskdev/taskdesk/blob/master/docs/security-model.md">docs/security-model.md</a> on GitHub. Plain text: <a href="security-model.md">security-model.md</a>.</p>
+    <p class="doc-meta">Updated 2026-12-14. Source: <a href="https://github.com/taskdeskdev/taskdesk/blob/master/docs/security-model.md">docs/security-model.md</a> on GitHub. Plain text: <a href="security-model.md">security-model.md</a>.</p>
   </div>
 </main>
 <footer class="foot dk">
